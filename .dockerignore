@@ -1,0 +1,33 @@
+.env
+.env.*
+.git
+node_modules
+*.log
+
+# Local credentials and private keys
+.aws/
+.config/gcloud/
+.ssh/
+.npmrc
+.netrc
+.git-credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+*credentials*.json
+*service*account*.json
+*service*Account*.json
+*firebase-adminsdk*.json
+*client_secret*.json
+*secret*.json
+*key*.json
+secrets/
+*.zip
+
+# Local preparation notes
+ANTIGRAVITY_BRIEF.md
+COMPETITION_CHECKLIST.md

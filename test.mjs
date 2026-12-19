@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import {Lab,detect,evidencePacket} from './dist/engine.mjs';
+const lab=new Lab();
+for(let i=0;i<25;i++)lab.step();
+assert.equal(lab.cases.length,0,'normal traffic should not flag');
+assert(lab.queueScenario('legitimate'));for(let i=0;i<6;i++)lab.step();
+assert.equal(lab.cases.length,0,'shared merchant alone must not flag');
+assert(lab.queueScenario('coordinated'));for(let i=0;i<6;i++)lab.step();
+assert.equal(lab.cases.length,1);
+const c=lab.cases[0];assert.equal(c.evidence.accounts.length,6);assert(c.evidence.risk>=70);
+assert.equal(lab.metrics().tp,6);assert.equal(lab.metrics().fp,0);
+assert(!JSON.stringify(evidencePacket(c)).includes('"truth"'));
+assert(lab.review(c.id,'Held'));assert.equal(lab.metrics().held,6);
+assert(lab.review(c.id,'Cleared'));assert.equal(lab.metrics().held,0);
+assert.equal(detect(lab.transactions,lab.time+121000).length,0);
+console.log('PASS: normal traffic, legitimate group control, coordinated detection, evidence redaction, simulated hold, clear and window expiry.');
+const mixed=new Lab();
+for(const kind of ['office','large','legitimate','coordinated','split','burst']){
+  assert(mixed.queueScenario(kind));
+  while(mixed.pending.length)mixed.step();
+}
+assert.equal(mixed.cases.length,3);
+assert.equal(mixed.metrics().tp,18);
+assert.equal(mixed.metrics().fp,0);
+assert.equal(new Set(mixed.cases[1].evidence.txs.map(t=>t.beneficiary)).size,2);
+const unrelated={...mixed.transactions[0],id:'other',account:'other',ip:'other',device:'other'};
+assert(!detect([...mixed.transactions,unrelated],mixed.time).some(e=>e.txs.includes(unrelated)));
+assert.equal(detect(mixed.transactions.map(t=>({...t,truth:false})),mixed.time).length,3);
+const scores=mixed.metrics();
+assert.equal(scores.tn,18);
+assert.equal(scores.f1,1);
+assert.equal(scores.fpr,0);
+assert.equal(scores.latencyMs,24000/18);
+assert.equal(scores.individual.precision,0.5);
+assert.equal(scores.individual.recall,1/3);
+assert.equal(scores.individual.f1,0.4);
+assert.equal(scores.individual.fpr,1/3);
+assert.equal(new Lab().metrics().latencyMs,null);
+// Ambiguous signals: a legitimate shared terminal and one isolated attack.
+const stress=new Lab();
+for(let i=0;i<3;i++)stress.step({account:'A'+i,device:'Kiosk',ip:'LAN',beneficiary:'Shop',amount:500,truth:false});
+stress.step({account:'B',device:'Phone',ip:'WAN',beneficiary:'Other',amount:30000,truth:true});
+assert.equal(stress.metrics().fpr,1);
+assert.equal(stress.metrics().recall,0);
+assert.equal(stress.metrics().individual.f1,1);
+console.log('36 synthetic events',scores);
+const reopened=new Lab();
+reopened.queueScenario('split');
+for(let i=0;i<3;i++)reopened.step();
+const first=reopened.cases[0];
+reopened.review(first.id,'Held');
+first.report={text:'previous evidence'};
+reopened.step();
+assert.equal(first.status,'Open');
+assert.equal(first.report,null);
+assert.equal(reopened.metrics().held,0);
+assert.equal(first.evidence.scoredIds.length,4);
+assert(reopened.audit.some(a=>a.type==='REOPEN'));
+const bridge=new Lab();
+for(const device of ['d1','d2']){
+  for(let i=0;i<3;i++)bridge.step({account:device+i,beneficiary:'shop',device,ip:device,amount:100,truth:true});
+}
+assert.equal(bridge.cases.length,2);
+bridge.step({account:'new',beneficiary:'shop',device:'d1',ip:'d2',amount:100,truth:true});
+assert.equal(bridge.cases.length,1);
+bridge.review(bridge.cases[0].id,'Held');
+assert.equal(bridge.metrics().held,7);
+import {runBenchmark} from './dist/benchmark.mjs';
+for(const kind of ['managed-terminal','office-equal']){
+  const l=new Lab();l.queueScenario(kind);while(l.pending.length)l.step();
+  assert.equal(l.cases.length,0,kind+' should not produce a case');
+}
+const transitive=new Lab();transitive.queueScenario('bridge');while(transitive.pending.length)transitive.step();
+assert.equal(transitive.cases.length,1);assert.equal(transitive.cases[0].evidence.accounts.length,6);
+assert.equal(new Set(transitive.cases[0].evidence.txs.map(t=>t.beneficiary)).size,2);
+const b=runBenchmark(),again=runBenchmark();
+assert.equal(b.total,1650);assert.equal(b.runs,55);
+assert.deepEqual(b.network,again.network);assert.deepEqual(b.individual,again.individual);
+assert.equal(b.network.tp,120);assert.equal(b.network.fp,30);assert.equal(b.network.fn,30);
+assert.equal(b.network.f1,0.8);
+assert(b.network.f1>b.individual.f1);
+assert.equal(b.breakdown.find(x=>x.kind==='ambiguous-terminal').network.fp,30);
+assert.equal(b.breakdown.find(x=>x.kind==='isolated').network.fn,30);
+console.log('PASS: managed infrastructure, transitive clusters, reproducible 1,650-event benchmark and known failure cases.');

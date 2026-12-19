@@ -1,0 +1,17 @@
+{
+  "name": "fintrace",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Live synthetic coordinated fraud detection and Gemini investigation",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "dev": "node --watch --env-file-if-exists=.env server.mjs",
+    "test": "node test.mjs && node --test tests/server.test.mjs",
+    "benchmark": "node benchmark.mjs",
+    "test:live": "node tests/live.mjs"
+  }
+}

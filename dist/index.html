@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="FINTRACE — a live synthetic financial fraud investigation lab.">
+<title>FINTRACE | Financial Threat Intelligence</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+  <div class="brand"><div class="logo"><i></i><i></i><i></i></div><div><strong>FINTRACE</strong><small>FINANCIAL INTELLIGENCE</small></div></div>
+  <div class="navgroup"><div class="navlabel">OPERATIONS</div>
+    <button class="nav active" data-page="overview"><span>◫</span> Live monitor</button>
+    <button class="nav" data-page="cases"><span>◎</span> Investigations <b id="caseBadge">0</b></button>
+    <button class="nav" data-page="ledger"><span>▤</span> Transaction ledger</button>
+    <button class="nav" data-page="audit"><span>≣</span> Audit trail</button>
+  </div>
+  <div class="navgroup"><div class="navlabel">SYSTEM</div>
+    <button class="nav" data-page="benchmarks"><span>▥</span> Model evaluation</button>
+    <button class="nav" data-page="settings"><span>✧</span> Gemini settings</button>
+  </div>
+  <footer class="sidefoot"><span class="pill"><i class="dot"></i> Synthetic environment</span><p>No live bank accounts or real funds.</p><div class="smallline"></div><strong>FINTRACE LAB</strong><p>Gemini Sprints · Finance track</p></footer>
+</aside>
+<main>
+  <header class="topbar"><div class="crumb">Operations <span>/</span> <b id="crumb">Live monitor</b></div><div class="topactions"><span class="gem-status" id="gemFlag">✧ Gemini not connected</span><span class="live-status" id="liveFlag"><i class="dot"></i> Stream paused</span><button class="avatar" title="Simulation workspace">FT</button></div></header>
+  <div class="content" id="mainContent"></div>
+  <footer class="mainfoot">FINTRACE / COORDINATED FRAUD DETECTION <span>Risk scores are heuristic, not probabilities. Analyst actions are simulated.</span></footer>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
