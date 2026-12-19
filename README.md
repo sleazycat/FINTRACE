@@ -7,6 +7,8 @@ Six accounts can send modest payments to the same recipient in seconds. An amoun
 
 On the included synthetic replay, FINTRACE flagged **120 of 150 suspicious transfers**. A ₹12,000 amount rule flagged 58. Each rule also flagged 30 legitimate transfers. [Reproduce the comparison](#reproducible-benchmark).
 
+![FINTRACE live monitor showing six synthetic accounts linked to one recipient through shared devices and a network](docs/screenshots/monitor.png)
+
 ## Problem and approach
 
 A shared recipient alone tells an analyst little. Customers often pay the same merchant. FINTRACE looks for stronger evidence by connecting accounts through shared devices and recipient-specific network identifiers in a rolling 120-second window.
@@ -64,6 +66,8 @@ See the [architecture notes](ARCHITECTURE.md) for graph construction and case ha
 
 ## Gemini integration
 
+![Investigation FT-001 showing the Gemini summary, simulated analyst actions and the risk score breakdown against the 70-point threshold](docs/screenshots/investigation.png)
+
 The dashboard discovers available models through `GET /api/gemini/models`. An analyst starts generation through `POST /api/gemini/investigate`. The server sends synthetic transaction IDs, amounts, timestamps, account and infrastructure relationships, scored IDs and rule contributions. Simulator truth labels stay out of the model input.
 
 Gemini returns an investigation summary, fraud evidence, alternative explanations, missing evidence and a recommended analyst response. The dashboard records the selected model and measured request duration. The interface and Gemini input use Asia/Kolkata (IST). Evidence exports retain the original UTC transaction timestamps.
@@ -71,6 +75,8 @@ Gemini returns an investigation summary, fraud evidence, alternative explanation
 The detector opens cases independently. Gemini cannot change a score, place a hold or execute a payment. Verify model claims against the evidence, especially when shared infrastructure could explain the alert.
 
 ## Reproducible benchmark
+
+![Model evaluation comparing the network detector and amount rule across 1,650 synthetic transfers, with F1 scores of 80% and 48.7% respectively](docs/screenshots/evaluation.png)
 
 ```bash
 npm run benchmark
